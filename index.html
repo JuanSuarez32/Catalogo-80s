@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Retro Archive 80s</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="grid-background"></div>
+    <div class="scanline"></div>
+
+    <div class="container">
+        <section id="home" class="view-section">
+            <h1 class="glitch">ARCHIVOS_80s</h1>
+            <div class="floating-menu">
+                <div class="window-card" onclick="ui.showSection('admin')">
+                    <div class="window-header">📂 GESTIÓN</div>
+                    <div class="window-body">
+                        <p>Añadir o eliminar registros del sistema.</p>
+                        <span style="color:var(--neon-g)">[ACCESO TOTAL]</span>
+                    </div>
+                </div>
+                <div class="window-card" onclick="ui.showSection('view')">
+                    <div class="window-header">📺 CATÁLOGO</div>
+                    <div class="window-body">
+                        <p>Consultar base de datos multimedia.</p>
+                        <span style="color:var(--neon-b)">[SOLO LECTURA]</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin" class="view-section" style="display:none;">
+            <button class="btn-back" onclick="ui.showSection('home')">◄ VOLVER AL MENÚ</button>
+            <div class="admin-grid">
+                <div class="admin-panel">
+                    <h3>CATEGORÍAS</h3>
+                    <div class="input-row">
+                        <input type="text" id="catInput" placeholder="Nueva categoría...">
+                        <button class="btn-neon" onclick="ui.nuevaCategoria()">OK</button>
+                    </div>
+                    <ul id="adminListaCat" class="admin-list"></ul>
+                </div>
+                <div class="admin-panel">
+                    <h3>ELEMENTOS</h3>
+                    <div class="input-row">
+                        <input type="text" id="elemInput" placeholder="Nombre...">
+                        <select id="catSelect"></select>
+                    </div>
+                    <button class="btn-neon" style="width:100%" onclick="ui.nuevoElemento()">INSERTAR REGISTRO</button>
+                    <ul id="adminListaElem" class="admin-list"></ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="view" class="view-section" style="display:none;">
+            <button class="btn-back" onclick="ui.showSection('home')">◄ VOLVER AL MENÚ</button>
+            <h2 style="color:var(--neon-b)">BASE DE DATOS REGISTRADA</h2>
+            <div id="accordionContainer"></div>
+        </section>
+    </div>
+
+    <script src="src/catalogo80.js"></script>
+    <script>
+        const manager = new CatalogoManager();
+        const ui = {
+            showSection(id) {
+                document.querySelectorAll('.view-section').forEach(s => s.style.display = 'none');
+                document.getElementById(id).style.display = 'block';
+                this.render();
+            },
+            render() {
+                const select = document.getElementById('catSelect');
+                select.innerHTML = manager.categorias.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+
+                // Render lista gestión (con botones eliminar)
+                document.getElementById('adminListaCat').innerHTML = manager.categorias.map(c => 
+                    `<li>${c.nombre} <button class="btn-del" onclick="ui.borrarCat('${c.id}')">X</button></li>`).join('');
+                
+                document.getElementById('adminListaElem').innerHTML = manager.elementos.map(e => 
+                    `<li>${e.nombre} <button class="btn-del" onclick="ui.borrarElem('${e.id}')">X</button></li>`).join('');
+
+                // Render catálogo (desplegable y sin botones)
+                const container = document.getElementById('accordionContainer');
+                container.innerHTML = manager.categorias.map(cat => {
+                    const items = manager.elementos.filter(e => e.categoriaId === cat.id);
+                    return `
+                        <div class="accordion-item">
+                            <div class="accordion-header" onclick="this.parentElement.classList.toggle('active')">
+                                ❯ ${cat.nombre} <span>[${items.length}]</span>
+                            </div>
+                            <div class="accordion-content">
+                                <ul style="list-style:none; padding:0;">
+                                    ${items.map(i => `<li style="padding:10px; border-bottom:1px solid #222;">${i.nombre}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>`;
+                }).join('');
+            },
+            nuevaCategoria() {
+                const val = document.getElementById('catInput').value;
+                if(val) { manager.agregarCategoria(val); document.getElementById('catInput').value = ''; this.render(); }
+            },
+            nuevoElemento() {
+                const name = document.getElementById('elemInput').value;
+                const catId = document.getElementById('catSelect').value;
+                if(name && catId) { manager.agregarElemento(name, catId); document.getElementById('elemInput').value = ''; this.render(); }
+            },
+            borrarCat(id) { if(confirm('¿Borrar?')) { manager.eliminarCategoria(id); this.render(); } },
+            borrarElem(id) { manager.eliminarElemento(id); this.render(); }
+        };
+        ui.render();
+    </script>
+</body>
+</html>
